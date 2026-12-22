@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Os Meus Vídeos</title>
+  <meta name="description" content="Os Meus Vídeos é uma biblioteca segura para crianças verem vídeos e playlists aprovados pelos pais." />
+  <meta property="og:title" content="Os Meus Vídeos" />
+  <meta property="og:description" content="Vídeos e playlists aprovados num espaço simples e seguro para crianças." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231769aa'/%3E%3Cpath d='M25 18l24 14-24 14z' fill='white'/%3E%3C/svg%3E" />
+  <!-- Permite instalar no ecrã inicial do tablet como app -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1e88e5" />
+  <link rel="preconnect" href="https://i.ytimg.com" crossorigin />
+  <link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin />
+  <link rel="dns-prefetch" href="https://SEU_PROJECTO.supabase.co" />
+  <link rel="preload" href="styles.v2.css?v=20261221" as="style" />
+  <link rel="stylesheet" href="styles.v2.css?v=20261221" />
+</head>
+<body>
+
+  <header id="barra-topo">
+    <h1 id="titulo-topo">Os Meus Vídeos</h1>
+    <div class="acoes-topo">
+      <button class="btn-header btn-tema" id="btn-tema" onclick="alternarTema()" aria-label="Ativar modo escuro">
+        <span id="icone-tema">☀</span> <span class="texto-tema" id="texto-tema">Escuro</span>
+      </button>
+      <button class="btn-header" id="btn-cadeado" onclick="aoClicarCadeado()"><span aria-hidden="true">🛡</span><span>Pais</span></button>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <!-- Menu dos Pais (só aparece após PIN) -->
+    <section id="painel-pais">
+      <div class="painel-titulo">
+        <h2>Adicionar vídeo ou playlist</h2>
+      </div>
+      <div class="painel-grid">
+        <input type="text" id="novo-titulo" class="campo" placeholder="Nome do vídeo" oninput="this.dataset.auto='false'" />
+        <input type="text" id="novo-link" class="campo" placeholder="Cole o link do YouTube" oninput="detectarTituloYouTube()" />
+      </div>
+      <div id="estado-titulo" class="estado-titulo"></div>
+      <div id="erro-link" class="erro"></div>
+      <div class="painel-acoes">
+        <button class="btn-primario" onclick="adicionarVideo()">+ Adicionar</button>
+      </div>
+
+      <div class="painel-responsavel">
+        <h2>Autorizar canal inteiro</h2>
+        <input type="text" id="novo-link-canal" class="campo" placeholder="Link de canal UC..., ou link de vídeo do canal" />
+        <div id="lista-canais" class="lista-canais"></div>
+        <div id="erro-canal" class="erro"></div>
+        <div class="painel-acoes">
+          <button class="btn-secundario" onclick="adicionarCanal()">Autorizar canal</button>
+        </div>
+      </div>
+
+      <div class="painel-responsavel">
+        <h2>Adicionar outro responsável</h2>
+        <input type="email" id="novo-email-pais" class="campo" placeholder="Email da conta dos pais" />
+        <div id="erro-pais" class="erro"></div>
+        <div class="painel-acoes">
+          <button class="btn-secundario" onclick="adicionarResponsavel()">Autorizar email</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="cabecalho-grelha">
+      <span class="rotulo-grelha">Biblioteca</span>
+      <span id="contador-videos" class="contador-videos">0 vídeos</span>
+    </div>
+    <div id="grelha-videos" class="grelha"></div>
+  </main>
+
+  <!-- Leitor de Vídeo -->
+  <div id="leitor-overlay">
+    <button id="btn-fechar-video" onclick="fecharVideo()">← Voltar</button>
+    <div id="aviso-bloqueio">Só podes ver este vídeo.</div>
+    <div id="sugestoes-overlay">
+      <div class="sugestoes-caixa">
+        <div class="sugestoes-topo">
+          <h2>Escolhe outro vídeo</h2>
+          <button type="button" class="btn-fechar-sugestoes" onclick="fecharVideo()" aria-label="Fechar">✕</button>
+        </div>
+        <div id="lista-sugestoes" class="lista-sugestoes"></div>
+      </div>
+    </div>
+    <iframe id="leitor-iframe" allow="autoplay; encrypted-media" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
+    <div id="captura-video" onclick="alternarMenuControles()" oncontextmenu="return false" aria-label="Abrir controles"></div>
+    <div id="menu-controles">
+      <button type="button" onclick="avancarReproducao(-10)" aria-label="Voltar dez segundos">↶<br><small>10</small></button>
+      <button type="button" id="btn-pausar" onclick="alternarPausaVideo()" aria-label="Pausar">Ⅱ</button>
+      <button type="button" onclick="avancarReproducao(10)" aria-label="Avançar dez segundos">↷<br><small>10</small></button>
+      <button type="button" onclick="fecharVideo()" aria-label="Fechar vídeo">✕</button>
+    </div>
+  </div>
+
+  <!-- Modal de acesso dos pais -->
+  <div id="modal-pin">
+    <div class="modal-caixa">
+      <h3>Acesso dos Pais</h3>
+      <div class="senha-wrapper">
+        <input type="password" id="input-pin" class="campo" placeholder="Senha dos pais" autocomplete="current-password" />
+        <button type="button" class="btn-ver-senha" id="btn-ver-senha" onclick="alternarVisibilidadeSenha()" aria-label="Mostrar senha">👁</button>
+      </div>
+      <div id="erro-pin" class="erro"></div>
+      <div class="modal-botoes">
+        <button class="btn-secundario" onclick="fecharModalPin()">Cancelar</button>
+        <button class="btn-primario" onclick="validarPin()">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+    <script src="app.v2.js?v=20261221" defer></script>
+</body>
+</html>
