@@ -52,7 +52,6 @@ const SENHA_PAIS = "ALTERAR_SENHA";
 
     let modoPais = false;
     let listaVideos = carregarLista();
-    let listaCanais = [];
     let playerAtivo = null;
     let videoPermitidoId = null;
     let bloquearMudancaVideo = false;
@@ -128,115 +127,6 @@ const SENHA_PAIS = "ALTERAR_SENHA";
       }
     }
 
-    async function carregarCanais() {
-      let cliente;
-      try { cliente = await obterClienteSupabase(); }
-      catch (_) { return; }
-      const { data, error } = await cliente
-        .from("authorized_channels")
-        .select("channel_id,title")
-        .order("title", { ascending: true });
-
-      if (!error && data) {
-        listaCanais = data;
-        renderizarCanais();
-      }
-    }
-
-    function renderizarCanais() {
-      const container = document.getElementById("lista-canais");
-      if (!container) return;
-
-      container.innerHTML = "";
-      listaCanais.forEach((canal) => {
-        const tag = document.createElement("div");
-        tag.className = "tag-canal";
-        tag.innerHTML = `<span>${canal.title}</span>`;
-
-        const remover = document.createElement("button");
-        remover.type = "button";
-        remover.textContent = "×";
-        remover.title = "Remover canal autorizado";
-        remover.onclick = () => removerCanal(canal.channel_id);
-        tag.appendChild(remover);
-        container.appendChild(tag);
-      });
-    }
-
-    async function adicionarCanal() {
-      const input = document.getElementById("novo-link-canal");
-      const erro = document.getElementById("erro-canal");
-      const link = input.value.trim();
-
-      if (!link) {
-        erro.textContent = "Introduz o link do canal.";
-        return;
-      }
-
-      let channelId = null;
-      let channelTitle = null;
-      let title = "Canal do YouTube";
-      const idDireto = link.match(/\bUC[a-zA-Z0-9_-]{20,}\b/);
-      const canalMatch = link.match(/youtube\.com\/channel\/([^/?#]+)/);
-      const handleMatch = link.match(/youtube\.com\/(@[^/?#]+)/);
-      const videoMatch = extrairYoutube(link);
-
-      if (idDireto) {
-        channelId = idDireto[0];
-        title = channelId;
-      } else if (canalMatch) {
-        channelId = canalMatch[1];
-        title = channelId;
-      } else if (videoMatch && !videoMatch.isPlaylist) {
-        try {
-          const response = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoMatch.id}&format=json`);
-          if (response.ok) {
-            const dados = await response.json();
-            title = dados.author_name || title;
-            const autorMatch = (dados.author_url || "").match(/channel\/([^/?#]+)/);
-            channelId = autorMatch ? autorMatch[1] : null;
-          }
-        } catch (_) {}
-      } else if (handleMatch) {
-        const handle = handleMatch[1].toLowerCase();
-        channelId = CANAIS_CONHECIDOS[handle] || null;
-        title = handle === "@elementanimation" ? "Element Animation" : handle;
-        if (!channelId) {
-          erro.textContent = "Este @handle ainda não está resolvido. Cole um link de vídeo desse canal ou um link /channel/UC...";
-          return;
-        }
-      }
-
-      if (!channelId) {
-        erro.textContent = "Usa um link de canal, um link de vídeo desse canal ou um ID UC...";
-        return;
-      }
-
-      let cliente;
-      try { cliente = await obterClienteSupabase(); }
-      catch (_) { erro.textContent = "Serviço de sincronização indisponível."; return; }
-      const { error } = await cliente
-        .from("authorized_channels")
-        .insert({ channel_id: channelId, title });
-
-      if (error) {
-        erro.textContent = "Não foi possível autorizar o canal.";
-        return;
-      }
-
-      erro.textContent = "Canal autorizado. Nenhum vídeo foi adicionado.";
-      input.value = "";
-      await carregarCanais();
-      await carregarListaSupabase();
-    }
-
-    async function removerCanal(channelId) {
-      let cliente;
-      try { cliente = await obterClienteSupabase(); }
-      catch (_) { return; }
-      await cliente.from("authorized_channels").delete().eq("channel_id", channelId);
-      await carregarCanais();
-    }
 
     async function carregarListaSupabase() {
       let cliente;
@@ -314,7 +204,6 @@ const SENHA_PAIS = "ALTERAR_SENHA";
       try { cliente = await obterClienteSupabase(); }
       catch (_) { return; }
       carregarListaSupabase();
-      carregarCanais();
 
       if (canalVideos) return;
       canalVideos = cliente
@@ -568,7 +457,6 @@ const SENHA_PAIS = "ALTERAR_SENHA";
       document.getElementById("conteudo").classList.remove("modo-pais-ativo");
     }
 
-    async function adicionarResponsavel() {
       const emailInput = document.getElementById("novo-email-pais");
       const erro = document.getElementById("erro-pais");
       const email = emailInput.value.trim().toLowerCase();
